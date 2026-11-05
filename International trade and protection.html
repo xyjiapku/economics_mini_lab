@@ -11,48 +11,42 @@
             --ps-color: #ef4444;
             --rev-color: #10b981;
             --dwl-color: #f59e0b;
+            --tot-color: #0d9488;
             --pw-color: #64748b;
             --text-main: #1e293b;
             --border: #e2e8f0;
         }
 
+        * { box-sizing: border-box; }
+
         body { font-family: 'Inter', system-ui, sans-serif; background: #f8fafc; color: var(--text-main); margin: 0; padding: 20px; height: 100vh; overflow: hidden; }
-        .dashboard { display: flex; height: 95vh; gap: 20px; }
+        .dashboard { display: flex; height: 100%; gap: 20px; }
 
         /* Left Section: 2/3 */
-        .viz-outer { flex: 2; display: flex; flex-direction: column; background: white; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); border: 1px solid var(--border); position: relative; }
-        
-        .legend-bar { display: flex; justify-content: center; gap: 25px; padding: 15px; border-bottom: 1px solid #f1f5f9; }
-        .legend-item { display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 0.85rem; font-weight: 600; }
-        .legend-item.hidden { opacity: 0.15; text-decoration: line-through; }
-        .color-box { width: 14px; height: 14px; border-radius: 2px; }
+        .viz-outer { flex: 2; min-width: 0; display: flex; flex-direction: column; background: white; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); border: 1px solid var(--border); position: relative; }
 
-        /* Chart & Slider Layout */
-        .chart-container { flex: 1; position: relative; margin-left: 20px; }
-        
-        /* The "Anchor" for the slider - its height will be set via JS */
-        .slider-wrapper {
-            position: absolute;
-            left: 10px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            width: 40px;
-        }
-        .v-slider {
-            appearance: slider-vertical;
-            width: 8px;
-            cursor: pointer;
-            margin: 0;
-            padding: 0;
-        }
-        .slider-hint { font-size: 10px; font-weight: bold; color: var(--pw-color); margin-top: 5px; }
-
+        .chart-container { flex: 1; min-height: 0; position: relative; }
         #viz { width: 100%; height: 100%; }
+        #viz svg { display: block; width: 100%; height: 100%; }
+        #viz text { font-family: 'Inter', system-ui, sans-serif; }
+
+        /* Axis */
+        .axis .domain { stroke: #e2e8f0; stroke-width: 1.5; }
+        .axis .tick line { stroke: #f1f5f9; stroke-width: 1; }
+        .axis .tick text { fill: #c6d2df; font-size: 11px; }
+
+        /* Legend sits UNDER the chart so it can be tapped while standing at the board */
+        .legend-bar { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; padding: 10px 14px; border-top: 1px solid #f1f5f9; background: #fcfdff; border-radius: 0 0 12px 12px; }
+        .legend-item { display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 0.92rem; font-weight: 600; padding: 6px 12px; border-radius: 8px; user-select: none; transition: background .15s; }
+        .legend-item:hover { background: #f1f5f9; }
+        .legend-item.hidden { opacity: 0.2; text-decoration: line-through; }
+        .color-box { width: 15px; height: 15px; border-radius: 3px; }
 
         /* Right Section: 1/3 */
         .panel { flex: 1; display: flex; flex-direction: column; gap: 15px; min-width: 380px; }
         .card { background: white; padding: 20px; border-radius: 12px; border: 1px solid var(--border); box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+        .data-card { flex: 1; min-height: 0; overflow-y: auto; }
+        .control-card { flex: 0 0 auto; }
 
         table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
         th { text-align: left; padding: 10px 5px; border-bottom: 2px solid var(--border); color: #64748b; }
@@ -60,56 +54,38 @@
         .delta { font-weight: 800; font-family: monospace; }
         .pos { color: #16a34a; }
         .neg { color: #dc2626; }
+        .row-split td { border-top: 1px solid var(--border); }
 
-        .control-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
-        .switch { position: relative; width: 40px; height: 20px; }
+        .control-header { display: flex; justify-content: space-between; align-items: center; }
+        .switch { position: relative; width: 40px; height: 20px; flex: 0 0 auto; }
         .switch input { opacity: 0; width: 0; height: 0; }
         .slider-round { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #cbd5e1; border-radius: 20px; transition: .3s; }
         .slider-round:before { position: absolute; content: ""; height: 14px; width: 14px; left: 3px; bottom: 3px; background-color: white; border-radius: 50%; transition: .3s; }
         input:checked + .slider-round { background-color: var(--text-main); }
         input:checked + .slider-round:before { transform: translateX(20px); }
 
-        .econ-label { font-size: 13px; font-weight: bold; }
+        .hint { font-size: 0.72rem; color: #94a3b8; font-weight: 600; margin-top: 4px; }
     </style>
 </head>
 <body>
 
 <div class="dashboard">
     <div class="viz-outer">
+        <div class="chart-container">
+            <div id="viz"></div>
+        </div>
+
         <div class="legend-bar">
             <div class="legend-item" data-area="cs"><div class="color-box" style="background: var(--cs-color);"></div>Consumer Surplus</div>
             <div class="legend-item" data-area="ps"><div class="color-box" style="background: var(--ps-color);"></div>Producer Surplus</div>
             <div class="legend-item" data-area="rev"><div class="color-box" style="background: var(--rev-color);"></div>Revenue / Rent</div>
+            <div class="legend-item" data-area="tot" id="legendTot" style="display:none;"><div class="color-box" style="background: var(--tot-color);"></div>Terms of Trade Gain</div>
             <div class="legend-item" data-area="dwl"><div class="color-box" style="background: var(--dwl-color);"></div>DWL</div>
-        </div>
-        
-        <div class="chart-container">
-            <div id="sliderWrapper" class="slider-wrapper">
-                <input type="range" id="pwSlider" class="v-slider" min="0" max="100" value="30" step="0.5">
-                <div class="slider-hint">Pw</div>
-            </div>
-            <div id="viz"></div>
         </div>
     </div>
 
     <div class="panel">
-        <div class="card">
-            <div class="control-header">
-                <span style="font-weight: 800; font-size: 0.9rem;">POLICY: <span id="modeName">Tariff</span></span>
-                <label class="switch">
-                    <input type="checkbox" id="modeToggle">
-                    <span class="slider-round"></span>
-                </label>
-                <span style="font-weight: 800; font-size: 0.9rem;">Quota</span>
-            </div>
-            <div style="display:flex; justify-content: space-between; align-items: center; margin-bottom: 5px;">
-                <label id="magLabel" style="font-size: 0.85rem; font-weight: 700;">Magnitude ($):</label>
-                <span id="magDisplay" style="font-weight: 800; color: var(--ps-color);">0</span>
-            </div>
-            <input type="range" id="policyMag" min="0" max="45" value="0" step="0.5" style="width: 100%;">
-        </div>
-
-        <div class="card" style="flex: 1; overflow-y: auto;">
+        <div class="card data-card">
             <h4 style="margin: 0 0 10px 0; font-size: 0.9rem; color: #64748b; text-transform: uppercase;">Market Data</h4>
             <table>
                 <thead>
@@ -123,145 +99,409 @@
                 <tbody id="statsBody"></tbody>
             </table>
         </div>
+
+        <div class="card control-card">
+            <div class="control-header">
+                <span style="font-weight: 800; font-size: 0.9rem;">POLICY: <span id="modeName">Tariff</span></span>
+                <label class="switch">
+                    <input type="checkbox" id="modeToggle">
+                    <span class="slider-round"></span>
+                </label>
+                <span style="font-weight: 800; font-size: 0.9rem;">Quota</span>
+            </div>
+            <div style="display:flex; justify-content: space-between; align-items: center; margin-bottom: 5px; margin-top: 14px;">
+                <label id="magLabel" style="font-size: 0.85rem; font-weight: 700;">Tariff Size ($):</label>
+                <span id="magDisplay" style="font-weight: 800; color: var(--ps-color);">0</span>
+            </div>
+            <input type="range" id="policyMag" min="0" max="45" value="0" step="0.5" style="width: 100%;">
+
+            <div class="control-header" style="margin-top: 18px; border-top: 1px solid #f1f5f9; padding-top: 14px;">
+                <span style="font-weight: 800; font-size: 0.9rem;">COUNTRY: <span id="sizeName">Small</span></span>
+                <label class="switch">
+                    <input type="checkbox" id="sizeToggle">
+                    <span class="slider-round"></span>
+                </label>
+                <span style="font-weight: 800; font-size: 0.9rem;">Large</span>
+            </div>
+            <div id="betaRow" style="display:none; margin-top: 10px;">
+                <div style="display:flex; justify-content: space-between; align-items: center; margin-bottom: 5px;">
+                    <label style="font-size: 0.85rem; font-weight: 700;">World supply response (&beta;):</label>
+                    <span id="betaDisplay" style="font-weight: 800; color: var(--tot-color);">0.25</span>
+                </div>
+                <input type="range" id="betaSlider" min="0" max="0.4" value="0.25" step="0.05" style="width: 100%;">
+                <div class="hint" id="betaHint">Each $1 of tariff: domestic +$0.67, world &minus;$0.33</div>
+            </div>
+        </div>
     </div>
 </div>
 
 <script>
-    // --- Initial D3 Setup ---
+    // ---------------------------------------------------------------- setup
+    // Drawn in real pixels (no viewBox letter-boxing): the plot fills the card
+    // and every size below is multiplied by k, so proportions hold on any screen.
     const container = d3.select("#viz");
-    const svg = container.append("svg").attr("viewBox", "0 0 700 500").attr("preserveAspectRatio", "xMidYMid meet");
+    const svg = container.append("svg").attr("preserveAspectRatio", "xMidYMid meet");
 
-    // Margins - left increased to accommodate price labels
-    const margin = {top: 40, right: 40, bottom: 60, left: 100};
-    const width = 700 - margin.left - margin.right;
-    const height = 500 - margin.top - margin.bottom;
+    const C_SUPPLY  = "#ef4444";
+    const C_DEMAND  = "#3b82f6";
+    const C_PW      = "#64748b";
+    const C_POLICY  = "#1e293b";
+    const C_AUTARKY = "#94a3b8";
+    const C_TOT     = "#0d9488";
 
-    const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
-    const x = d3.scaleLinear().domain([0, 100]).range([0, width]);
-    const y = d3.scaleLinear().domain([0, 100]).range([height, 0]);
+    // Reference layout at k = 1 (a ~945px wide card). Left gutter, from outside
+    // in: Pw slider | price tags | axis numbers.
+    const REF = {left: 160, right: 34, top: 42, bottom: 80, slider: -142, tag: -50};
 
-    // --- Align Slider to Y Axis ---
-    const sliderWrap = document.getElementById('sliderWrapper');
-    const pwSlider = document.getElementById('pwSlider');
-    sliderWrap.style.top = margin.top + "px";
-    pwSlider.style.height = height + "px";
+    let W = 0, H = 0, k = 1, width = 0, height = 0;
+    let g, x, y, areaG, lineG, dynG, slideG, knob, trackOn, sliderLabel;
 
-    // --- Static Elements ---
-    // Grid & Ticks
-    g.append("g").attr("transform", `translate(0,${height})`).call(d3.axisBottom(x).tickSize(-height).tickPadding(10)).attr("class", "grid");
-    g.append("g").call(d3.axisLeft(y).tickSize(-width).tickPadding(10)).attr("class", "grid");
-    svg.selectAll(".grid line").attr("stroke", "#f1f5f9");
-    svg.selectAll(".grid text").attr("fill", "#cbd5e1").style("font-size", "10px");
-
-    // S & D Lines
-    g.append("line").attr("x1", x(0)).attr("y1", y(0)).attr("x2", x(100)).attr("y2", y(100)).attr("stroke", "#1e293b").attr("stroke-width", 2.5);
-    g.append("line").attr("x1", x(0)).attr("y1", y(100)).attr("x2", x(100)).attr("y2", y(0)).attr("stroke", "#1e293b").attr("stroke-width", 2.5);
-    g.append("text").attr("x", x(98)).attr("y", y(98)).text("S").style("font-weight", "bold").style("font-size", "16px");
-    g.append("text").attr("x", x(98)).attr("y", y(2)).text("D").style("font-weight", "bold").style("font-size", "16px");
-
-    // Pe / Qe Labels
-    g.append("line").attr("x1", 0).attr("y1", y(50)).attr("x2", x(50)).attr("y2", y(50)).attr("stroke", "#94a3b8").attr("stroke-dasharray", "4,4");
-    g.append("line").attr("x1", x(50)).attr("y1", y(50)).attr("x2", x(50)).attr("y2", height).attr("stroke", "#94a3b8").attr("stroke-dasharray", "4,4");
-    g.append("text").attr("x", -40).attr("y", y(50)).attr("dy", "0.35em").text("Pe=50").attr("class", "econ-label").style("fill", "#64748b");
-    g.append("text").attr("x", x(50)).attr("y", height + 25).attr("text-anchor", "middle").text("Qe=50").attr("class", "econ-label").style("fill", "#64748b");
-
-    const areaG = g.append("g");
-    const dynamicG = g.append("g");
+    const fmt = v => (Math.abs(v - Math.round(v)) < 0.05 ? String(Math.round(v)) : v.toFixed(1));
 
     let state = {
-        pw: 30,
-        mag: 0,
+        pw: 30,          // free-trade world price: the slider (P1 in the model)
+        mag: 0,          // tariff size, or the quantity a quota allows
         isQuota: false,
-        show: { cs: true, ps: true, rev: true, dwl: true }
+        isLarge: false,  // large-country mode: rest of world responds to our trade
+        beta: 0.25,      // ROW supply slope, 0 = perfectly elastic (small country)
+        show: {cs: true, ps: true, rev: true, dwl: true, tot: true}
     };
 
-    function update() {
-        const isImp = state.pw < 50;
-        let pd;
+    // ---------------------------------------------------------------- build
+    function build() {
+        const box = container.node().getBoundingClientRect();
+        W = Math.round(box.width);
+        H = Math.round(box.height);
+        if (W < 80 || H < 80) return;
 
-        if(!state.isQuota) {
-            pd = isImp ? Math.min(state.pw + state.mag, 50) : Math.max(state.pw - state.mag, 50);
-        } else {
-            // Quota mag is the "gap" allowed
-            pd = isImp ? (100 - state.mag)/2 : (100 + state.mag)/2;
-            pd = isImp ? Math.max(pd, state.pw) : Math.min(pd, state.pw);
-        }
+        k = Math.max(0.9, Math.min(1.4, W / 945));
+        svg.selectAll("*").remove();
+        svg.attr("viewBox", `0 0 ${W} ${H}`);
 
-        const qsf = state.pw, qdf = 100 - state.pw;
-        const qsp = pd, qdp = 100 - pd;
+        const ml = REF.left * k, mr = REF.right * k, mt = REF.top * k, mb = REF.bottom * k;
+        const SLIDER_X = REF.slider * k;
 
-        renderViz(state.pw, pd, qsf, qdf, qsp, qdp);
-        renderTable(state.pw, pd, qsf, qdf, qsp, qdp);
+        width  = W - ml - mr;
+        height = H - mt - mb;
+
+        g = svg.append("g").attr("transform", `translate(${ml},${mt})`);
+        x = d3.scaleLinear().domain([0, 100]).range([0, width]);
+        y = d3.scaleLinear().domain([0, 100]).range([height, 0]);
+
+        // --- axes / grid
+        g.append("g").attr("class", "axis")
+            .attr("transform", `translate(0,${height})`)
+            .call(d3.axisBottom(x).tickSize(-height).tickPadding(9 * k).tickFormat(d3.format("d")));
+        g.append("g").attr("class", "axis")
+            .call(d3.axisLeft(y).tickSize(-width).tickPadding(7 * k).tickFormat(d3.format("d")));
+        g.selectAll(".axis .tick text").style("font-size", (11 * k) + "px");
+
+        // --- layers
+        areaG  = g.append("g");
+        lineG  = g.append("g");
+        dynG   = g.append("g");
+        slideG = g.append("g");
+
+        // --- autarky crosshair (reference only, kept very light)
+        lineG.append("line").attr("x1", 0).attr("y1", y(50)).attr("x2", x(50)).attr("y2", y(50))
+            .attr("stroke", "#dbe3ec").attr("stroke-width", 1.2 * k).attr("stroke-dasharray", "2,4");
+        lineG.append("line").attr("x1", x(50)).attr("y1", y(50)).attr("x2", x(50)).attr("y2", height)
+            .attr("stroke", "#dbe3ec").attr("stroke-width", 1.2 * k).attr("stroke-dasharray", "2,4");
+
+        // --- supply / demand
+        lineG.append("line").attr("x1", x(0)).attr("y1", y(0)).attr("x2", x(100)).attr("y2", y(100))
+            .attr("stroke", C_SUPPLY).attr("stroke-width", 2.5 * k).attr("stroke-linecap", "round");
+        lineG.append("line").attr("x1", x(0)).attr("y1", y(100)).attr("x2", x(100)).attr("y2", y(0))
+            .attr("stroke", C_DEMAND).attr("stroke-width", 2.5 * k).attr("stroke-linecap", "round");
+
+        // Curve tags sit just off the line (perpendicular offset)
+        lineG.append("text").attr("x", x(86)).attr("y", y(86) - 14 * k).attr("text-anchor", "middle")
+            .text("S").style("fill", C_SUPPLY).style("font-size", (19 * k) + "px").style("font-weight", "800");
+        lineG.append("text").attr("x", x(86)).attr("y", y(14) + 28 * k).attr("text-anchor", "middle")
+            .text("D").style("fill", C_DEMAND).style("font-size", (19 * k) + "px").style("font-weight", "800");
+
+        // --- world-price slider, drawn in the same coordinate system as the axis
+        slideG.append("line")
+            .attr("x1", SLIDER_X).attr("x2", SLIDER_X).attr("y1", 0).attr("y2", height)
+            .attr("stroke", "#eef2f7").attr("stroke-width", 8 * k).attr("stroke-linecap", "round");
+        trackOn = slideG.append("line")
+            .attr("x1", SLIDER_X).attr("x2", SLIDER_X)
+            .attr("stroke", "#d3dce6").attr("stroke-width", 8 * k).attr("stroke-linecap", "round");
+        knob = slideG.append("circle")
+            .attr("cx", SLIDER_X).attr("r", 8 * k)
+            .attr("fill", "#ffffff").attr("stroke", C_PW).attr("stroke-width", 2.5 * k);
+        sliderLabel = slideG.append("text").attr("x", SLIDER_X).attr("y", -15 * k).attr("text-anchor", "middle")
+            .style("font-size", (12.5 * k) + "px").style("font-weight", "800").style("fill", C_PW);
+
+        const pwDrag = d3.drag()
+            .container(() => svg.node())
+            .on("start", ev => setPwFromY(ev.y))
+            .on("drag",  ev => setPwFromY(ev.y));
+
+        slideG.append("rect")
+            .attr("x", SLIDER_X - 18 * k).attr("y", -10 * k).attr("width", 36 * k).attr("height", height + 20 * k)
+            .attr("fill", "transparent").style("cursor", "ns-resize").style("touch-action", "none")
+            .call(pwDrag);
+
+        update();
     }
 
-    function renderViz(pw, pd, qsf, qdf, qsp, qdp) {
+    const setPwFromY = svgY => {
+        const cy = Math.max(0, Math.min(height, svgY - REF.top * k));
+        const v = Math.round(y.invert(cy) * 2) / 2;
+        if (v !== state.pw) { state.pw = v; update(); }
+    };
+
+    // ---------------------------------------------------------------- model
+    // Domestic: Qd = 100 - P, Qs = P.
+    // The slider sets Pw0: the world price that would rule if this country traded
+    // nothing. Our own trade moves it:  Pw = Pw0 + sg * beta * Q
+    // (imports push the world price up, exports push it down). beta = 0 -> small
+    // country, Pw never leaves Pw0. Nothing is anchored to the free-trade point,
+    // so with zero trade the world price is exactly Pw0 again.
+    const freePrice = (Pw0, b) => (Pw0 + 100 * b) / (1 + 2 * b);   // zero-policy price
+    const basePrice = (P1, b) => P1 * (1 + 2 * b) - 100 * b;      // inverse of the above
+
+    function solve() {
+        const Pw0 = state.pw;
+        const b = state.isLarge ? state.beta : 0;
+        const P1 = freePrice(Pw0, b);                    // free-trade world price
+        const isImp = P1 < 50;
+        const sg = isImp ? 1 : -1;                       // tariff raises Pd for importers, lowers it for exporters
+        const Q1 = isImp ? (100 - 2 * P1) : (2 * P1 - 100);
+
+        let pd;
+        if (!state.isQuota) {
+            pd = P1 + sg * state.mag / (1 + 2 * b);
+            pd = isImp ? Math.min(pd, 50) : Math.max(pd, 50);   // cannot pass the autarky price
+        } else {
+            const Q = state.mag;
+            pd = (Q >= Q1) ? P1 : (isImp ? (100 - Q) / 2 : (100 + Q) / 2);
+        }
+
+        const Q  = isImp ? Math.max(0, 100 - 2 * pd) : Math.max(0, 2 * pd - 100);
+        const pw = Pw0 + sg * b * Q;                     // strictly beta x our trade volume
+
+        return {Pw0, P1, pd, pw, Q, Q1, isImp, sg};
+    }
+
+    function update() {
+        const m = solve();
+        const {P1, pd, pw} = m;
+
+        const qsf = P1, qdf = 100 - P1;        // domestic quantities at the free-trade price
+        const qsp = pd, qdp = 100 - pd;        // ... and at the policy price
+
+        renderViz(m, qsf, qdf, qsp, qdp);
+        renderTable(m, qsf, qdf, qsp, qdp);
+    }
+
+    // ---------------------------------------------------------------- drawing
+    function renderViz(m, qsf, qdf, qsp, qdp) {
+        const {Pw0, P1, pd, pw} = m;
         areaG.selectAll("*").remove();
-        dynamicG.selectAll("*").remove();
+        dynG.selectAll("*").remove();
+
+        const hasPolicy = Math.abs(pd - P1) > 0.1;
+        const totLive = state.isLarge && Math.abs(P1 - pw) > 0.05 && hasPolicy;
+        const baseLive = Math.abs(Pw0 - pw) > 0.3;       // show the base line only when trade has moved Pw away from it
 
         // 1. Shading
-        if(state.show.cs) drawPoly([[0,100],[0,pd],[qdp,pd]], 'var(--cs-color)', 0.2);
-        if(state.show.ps) drawPoly([[0,0],[0,pd],[qsp,pd]], 'var(--ps-color)', 0.2);
-        
-        const hasPolicy = Math.abs(pd - pw) > 0.1;
-        if(state.show.rev && hasPolicy) {
+        if (state.show.cs) drawPoly([[0,100],[0,pd],[qdp,pd]], C_DEMAND, 0.18);
+        if (state.show.ps) drawPoly([[0,0],[0,pd],[qsp,pd]], C_SUPPLY, 0.18);
+
+        if (state.show.rev && hasPolicy) {
             const xl = Math.min(qsp, qdp), xr = Math.max(qsp, qdp);
-            areaG.append("rect").attr("x", x(xl)).attr("y", y(Math.max(pd,pw))).attr("width", x(xr-xl)).attr("height", Math.abs(y(pd)-y(pw))).attr("fill", 'var(--rev-color)').attr("opacity", 0.4);
-        }
-        if(state.show.dwl && hasPolicy) {
-            drawPoly([[qsf,pw],[qsp,pw],[qsp,pd]], 'var(--dwl-color)', 0.5);
-            drawPoly([[qdf,pw],[qdp,pw],[qdp,pd]], 'var(--dwl-color)', 0.5);
+            areaG.append("rect")
+                .attr("x", x(xl)).attr("y", y(Math.max(pd, pw)))
+                .attr("width", x(xr - xl)).attr("height", Math.abs(y(pd) - y(pw)))
+                .attr("fill", "#10b981").attr("opacity", 0.35);
         }
 
-        // 2. Dynamic Price Lines & Labels
-        // Pw
-        drawLabelLine(0, pw, width, pw, "var(--pw-color)", "Pw", true, -40);
-        drawProj(qsf, pw, "var(--pw-color)", "Q1");
-        drawProj(qdf, pw, "var(--pw-color)", "Q1'");
-
-        // Pdom
-        if(hasPolicy) {
-            drawLabelLine(0, pd, Math.max(qsp, qdp), pd, "#1e293b", "Pdom", false, -85);
-            drawProj(qsp, pd, "#1e293b", "Qs2");
-            drawProj(qdp, pd, "#1e293b", "Qd2");
+        // The slice of the tariff revenue paid by foreign exporters: the band
+        // between the old and the new world price, over the traded quantity.
+        if (state.show.tot && totLive) {
+            const xl = Math.min(qsp, qdp), xr = Math.max(qsp, qdp);
+            areaG.append("rect")
+                .attr("x", x(xl)).attr("y", y(Math.max(P1, pw)))
+                .attr("width", x(xr - xl)).attr("height", Math.abs(y(P1) - y(pw)))
+                .attr("fill", C_TOT).attr("opacity", 0.55);
         }
+
+        if (state.show.dwl && hasPolicy) {
+            drawPoly([[qsf,P1],[qsp,P1],[qsp,pd]], "#f59e0b", 0.55);
+            drawPoly([[qdf,P1],[qdp,P1],[qdp,pd]], "#f59e0b", 0.55);
+        }
+
+        // 2. Price lines
+        const tags = [];
+
+        if (baseLive) {  // the base price the knob sets: Pw0, unchanged by policy
+            hline(0, 100, Pw0, "#b9c6d6", "2,5");
+            tags.push({y: y(Pw0), text: `Pw\u2080=${fmt(Pw0)}`, color: "#5b6b7c"});
+        }
+
+        hline(0, 100, pw, C_PW, "5,4");
+        tags.push({y: y(pw), text: `Pw=${fmt(pw)}`, color: C_PW});
+
+        if (hasPolicy) {
+            hline(0, Math.max(qsp, qdp), pd, C_POLICY, null);
+            tags.push({y: y(pd), text: `Pdom=${fmt(pd)}`, color: C_POLICY});
+        }
+
+        if (Math.abs(pd - 50) > 0.3) tags.push({y: y(50), text: "Pe=50", color: C_AUTARKY});
+        placePriceTags(tags);
+
+        // Double arrow showing how far our own trade has moved the world price,
+        // drawn in the clear right-hand part of the plot. Head size follows the
+        // gap so a short arrow still reads as an arrow.
+        {
+            const ax = x(92);
+            const yA = y(Math.max(pw, Pw0)), yB = y(Math.min(pw, Pw0));
+            const gap = yB - yA;
+            if (gap > 18 * k) {
+                const head = Math.max(5 * k, Math.min(11 * k, gap * 0.3));
+                const hw = head * 0.42;
+                dynG.append("line")
+                    .attr("x1", ax).attr("x2", ax)
+                    .attr("y1", yA + head * 0.8).attr("y2", yB - head * 0.8)
+                    .attr("stroke", "#5b6b7c").attr("stroke-width", 2 * k);
+                dynG.append("polygon")
+                    .attr("points", `${ax},${yA} ${ax - hw},${yA + head} ${ax + hw},${yA + head}`)
+                    .attr("fill", "#5b6b7c");
+                dynG.append("polygon")
+                    .attr("points", `${ax},${yB} ${ax - hw},${yB - head} ${ax + hw},${yB - head}`)
+                    .attr("fill", "#5b6b7c");
+            }
+        }
+
+        // 3. Quantity projections - labels get their own row(s) below the axis
+        const qLabels = [
+            {q: 50,  text: "Qe",  color: C_AUTARKY, p: P1},
+            {q: qsf, text: "Q1",  color: C_PW,      p: P1},
+            {q: qdf, text: "Q1'", color: C_PW,      p: P1}
+        ];
+        if (hasPolicy && Math.abs(pd - 50) > 0.3) {   // at autarky Qs2 = Qd2 = Qe, no need to repeat
+            qLabels.push({q: qsp, text: "Qs2", color: C_POLICY, p: pd});
+            qLabels.push({q: qdp, text: "Qd2", color: C_POLICY, p: pd});
+        }
+        qLabels.forEach(d => vline(d.q, d.p, d.color));
+        placeQTags(qLabels);
+
+        // 4. Slider always sits on the base price Pw0 it controls
+        sliderLabel.text(state.isLarge ? "Pw\u2080" : "Pw");
+        knob.attr("cy", y(Pw0));
+        trackOn.attr("y1", y(Pw0)).attr("y2", height);
+    }
+
+    function hline(q1, q2, p, col, dash) {
+        dynG.append("line")
+            .attr("x1", x(q1)).attr("x2", x(q2))
+            .attr("y1", y(p)).attr("y2", y(p))
+            .attr("stroke", col).attr("stroke-width", 2 * k)
+            .attr("stroke-dasharray", dash || null);
+    }
+
+    function vline(q, p, col) {
+        dynG.append("line")
+            .attr("x1", x(q)).attr("x2", x(q))
+            .attr("y1", y(p)).attr("y2", height)
+            .attr("stroke", col).attr("stroke-width", 1.2 * k)
+            .attr("stroke-dasharray", "2,3")
+            .attr("opacity", 0.85);
     }
 
     function drawPoly(pts, color, op) {
-        areaG.append("polygon").attr("points", pts.map(d => [x(d[0]), y(d[1])].join(",")).join(" ")).attr("fill", color).attr("opacity", op);
+        areaG.append("polygon")
+            .attr("points", pts.map(d => [x(d[0]), y(d[1])].join(",")).join(" "))
+            .attr("fill", color).attr("opacity", op);
     }
 
-    function drawLabelLine(x1, y1, x2, y2, col, lab, dash, offset) {
-        dynamicG.append("line").attr("x1", x(x1)).attr("y1", y(y1)).attr("x2", x(x2)).attr("y2", y(y2)).attr("stroke", col).attr("stroke-width", 2).attr("stroke-dasharray", dash ? "4,4" : "0");
-        dynamicG.append("text").attr("x", offset).attr("y", y(y1)).attr("dy", "0.35em").text(lab).attr("class", "econ-label").style("fill", col);
+    // Price tags live in their own column left of the axis numbers, with a
+    // minimum vertical gap so Pw and Pdom stay readable when they nearly meet.
+    function placePriceTags(items) {
+        const gap = 18 * k;
+        items.sort((a, b) => a.y - b.y);
+        let prev = -Infinity;
+        items.forEach(t => { if (t.y < prev + gap) t.y = prev + gap; prev = t.y; });
+        items.forEach(t => { t.y = Math.max(8 * k, Math.min(height - 8 * k, t.y)); });
+
+        items.forEach(t => {
+            dynG.append("text")
+                .attr("x", REF.tag * k).attr("y", t.y).attr("dy", "0.35em")
+                .attr("text-anchor", "end")
+                .style("font-size", (14 * k) + "px").style("font-weight", "700")
+                .style("fill", t.color).text(t.text);
+        });
     }
 
-    function drawProj(qx, qy, col, lab) {
-        dynamicG.append("line").attr("x1", x(qx)).attr("y1", y(qy)).attr("x2", x(qx)).attr("y2", height).attr("stroke", col).attr("stroke-dasharray", "2,2");
-        dynamicG.append("text").attr("x", x(qx)).attr("y", height + 15).attr("text-anchor", "middle").text(lab).style("font-size", "11px").style("fill", col).style("font-weight", "bold");
+    // Quantity tags sit on their own row under the axis numbers; crowded labels
+    // spill onto a further row instead of overlapping.
+    function placeQTags(items) {
+        items.sort((a, b) => a.q - b.q);
+        const rows = [];
+
+        items.forEach(it => {
+            const w = it.text.length * 7.6 * k + 10 * k;
+            const px = Math.max(w / 2, Math.min(width - w / 2, x(it.q)));
+            let placed = false;
+            for (const row of rows) {
+                const last = row[row.length - 1];
+                if (px - w / 2 > last.px + last.w / 2 + 6 * k) {
+                    row.push({text: it.text, color: it.color, px, w});
+                    placed = true; break;
+                }
+            }
+            if (!placed) rows.push([{text: it.text, color: it.color, px, w}]);
+        });
+
+        rows.forEach((row, r) => row.forEach(it => {
+            dynG.append("text")
+                .attr("x", it.px).attr("y", height + 44 * k + r * 19 * k)
+                .attr("text-anchor", "middle")
+                .style("font-size", (13 * k) + "px").style("font-weight", "800")
+                .style("fill", it.color).text(it.text);
+        }));
     }
 
-    function renderTable(pw, pd, qsf, qdf, qsp, qdp) {
-        const csf = 0.5*(100-pw)**2, psf = 0.5*pw**2;
+    // ---------------------------------------------------------------- table
+    function renderTable(m, qsf, qdf, qsp, qdp) {
+        const {P1, pd, pw, Q, Q1} = m;
+
+        const csf = 0.5*(100-P1)**2, psf = 0.5*P1**2;
         const csp = 0.5*(100-pd)**2, psp = 0.5*pd**2;
-        const rev = Math.abs(pd-pw)*Math.abs(qdp-qsp);
-        const dwl = Math.max(0, (csf+psf) - (csp+psp+rev));
+        const rev = Math.abs(pd - pw) * Q;
+        const tot = Math.abs(P1 - pw) * Q;                       // terms of trade gain
+        const tp  = Math.abs(pd - P1);                            // domestic price move
+        const dwl = 0.5*tp*Math.abs(qsp-qsf) + 0.5*tp*Math.abs(qdp-qdf);
+        const net = tot - dwl;                                    // == dPS + dCS + revenue
 
         const data = [
-            {v: "Price (Domestic)", f: pw, p: pd},
+            {v: "Price (Domestic)", f: P1, p: pd},
             {v: "Qty Supplied (Dom)", f: qsf, p: qsp},
             {v: "Qty Demanded (Dom)", f: qdf, p: qdp},
-            {v: "Trade Volume", f: Math.abs(qdf-qsf), p: Math.abs(qdp-qsp)},
+            {v: "Trade Volume", f: Math.abs(Q1), p: Math.abs(Q)},
             {v: "Consumer Surplus", f: csf, p: csp, c: 'var(--cs-color)'},
             {v: "Producer Surplus", f: psf, p: psp, c: 'var(--ps-color)'},
-            {v: "Revenue / Rent", f: 0, p: rev, c: 'var(--rev-color)'},
-            {v: "Deadweight Loss", f: 0, p: dwl, c: 'var(--dwl-color)'}
+            {v: "Revenue / Rent", f: 0, p: rev, c: 'var(--rev-color)'}
         ];
+
+        if (state.isLarge) {
+            data.splice(1, 0, {v: "World Price (Pw)", f: P1, p: pw, c: 'var(--pw-color)'});
+            data.push(
+                {v: "Terms of Trade Gain", f: 0, p: tot, c: 'var(--tot-color)', split: true},
+                {v: "Deadweight Loss", f: 0, p: dwl, c: 'var(--dwl-color)'},
+                {v: "Net Welfare Change", f: 0, p: net, bold: true}
+            );
+        } else {
+            data.push({v: "Deadweight Loss", f: 0, p: dwl, c: 'var(--dwl-color)'});
+        }
 
         document.getElementById("statsBody").innerHTML = data.map(d => {
             const diff = d.p - d.f;
             const dCls = diff > 0.01 ? 'pos' : (diff < -0.01 ? 'neg' : '');
-            return `<tr>
-                <td style="color:${d.c || 'inherit'}; font-weight:700">${d.v}</td>
+            return `<tr${d.split ? ' class="row-split"' : ''}>
+                <td style="color:${d.c || 'inherit'}; font-weight:${d.bold ? 800 : 700}">${d.v}</td>
                 <td>${d.f.toFixed(1)}</td>
                 <td>${d.p.toFixed(1)}</td>
                 <td class="delta ${dCls}">${diff > 0.01 ? '+' : ''}${diff.toFixed(1)}</td>
@@ -269,17 +509,12 @@
         }).join('');
     }
 
-    // --- Event Listeners ---
-    document.getElementById("pwSlider").oninput = function() {
-        state.pw = +this.value;
-        update();
-    };
-
+    // ---------------------------------------------------------------- controls
     document.getElementById("modeToggle").onchange = function() {
         state.isQuota = this.checked;
         document.getElementById("modeName").innerText = state.isQuota ? "Quota" : "Tariff";
         const m = document.getElementById("policyMag");
-        if(state.isQuota) {
+        if (state.isQuota) {
             document.getElementById("magLabel").innerText = "Quota (Allowed Qty):";
             m.max = 100; m.value = 100; state.mag = 100;
         } else {
@@ -292,7 +527,33 @@
 
     document.getElementById("policyMag").oninput = function() {
         state.mag = +this.value;
-        document.getElementById("magDisplay").innerText = state.mag;
+        document.getElementById("magDisplay").innerText = this.value;
+        update();
+    };
+
+    function betaHint() {
+        const b = state.beta;
+        const pass = 1 / (1 + 2 * b);
+        document.getElementById("betaHint").innerHTML =
+            `Each $1 of tariff: domestic +$${pass.toFixed(2)}, world &minus;$${(1 - pass).toFixed(2)}`;
+    }
+
+    document.getElementById("sizeToggle").onchange = function() {
+        // keep the free-trade price on screen unchanged; the knob slides to the
+        // base price that produces it under the new regime
+        const P1 = freePrice(state.pw, state.isLarge ? state.beta : 0);
+        state.isLarge = this.checked;
+        state.pw = basePrice(P1, state.isLarge ? state.beta : 0);
+        document.getElementById("sizeName").innerText = state.isLarge ? "Large" : "Small";
+        document.getElementById("betaRow").style.display = state.isLarge ? "block" : "none";
+        document.getElementById("legendTot").style.display = state.isLarge ? "flex" : "none";
+        update();
+    };
+
+    document.getElementById("betaSlider").oninput = function() {
+        state.beta = +this.value;
+        document.getElementById("betaDisplay").innerText = state.beta.toFixed(2);
+        betaHint();
         update();
     };
 
@@ -305,7 +566,17 @@
         };
     });
 
-    update();
+    // ---------------------------------------------------------------- go
+    betaHint();
+    build();
+
+    let rafId = null;
+    const relayout = () => {
+        if (rafId) cancelAnimationFrame(rafId);
+        rafId = requestAnimationFrame(() => { rafId = null; build(); });
+    };
+    window.addEventListener("resize", relayout);
+    if (window.ResizeObserver) new ResizeObserver(relayout).observe(container.node());
 </script>
 </body>
 </html>
