@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AP Econ: Kinked Demand Curve Lab</title>
+<style>
+* { box-sizing: border-box; }
+body { margin:0; padding:0; font-family:'Segoe UI',system-ui,sans-serif;
+       display:flex; height:100vh; background:#f0f2f5; color:#1a1a1a; overflow:hidden; }
+.left-panel { flex:7; display:flex; flex-direction:column; padding:14px 18px; box-sizing:border-box;
+              background:#fff; border-right:1px solid #d1d9e0; }
+.right-panel { flex:3; padding:18px 20px 34px; box-sizing:border-box; background:#fafafa; overflow-y:auto; }
+.chart-box { flex:1; min-height:0; }
+svg { width:100%; height:100%; display:block; }
+.legend-under { height:40px; flex-shrink:0; display:flex; flex-wrap:wrap; gap:6px 18px; align-items:center;
+                padding:6px 4px 0; font-size:13px; color:#333; }
+.legend-under .li { display:inline-flex; align-items:center; gap:6px; }
+.legend-under .sw { width:20px; height:3px; border-radius:2px; display:inline-block; }
+.controls { display:flex; gap:14px; align-items:center; padding:10px 0 2px; }
+.stepbox { display:flex; align-items:center; gap:10px; background:#f8f9fa; padding:7px 14px;
+           border-radius:8px; border:1px solid #dee2e6; }
+.stepbox button { font-size:16px; font-weight:800; padding:3px 14px; border:2px solid #93c5fd;
+                  background:#fff; color:#1e40af; border-radius:6px; cursor:pointer; }
+.stepbox button:disabled { opacity:.35; cursor:default; }
+.stepnum { font-size:16px; font-weight:800; color:#17324d; }
+.sliderbox { flex:1; background:#f8f9fa; padding:7px 14px; border-radius:8px; border:1px solid #dee2e6; }
+.sliderbox label { font-weight:700; font-size:14px; color:#444; }
+.sliderbox input { width:100%; cursor:pointer; accent-color:#c0392b; }
+h2 { margin:0 0 10px; font-size:17px; color:#2c3e50; border-bottom:2px solid #3498db; padding-bottom:5px; }
+.stepdesc { background:#fff; border-left:4px solid #3498db; padding:12px 14px; margin-bottom:16px; min-height:84px;
+            font-size:15px; line-height:1.6; border-radius:4px; }
+.stepdesc b { color:#2980b9; }
+table { width:100%; border-collapse:collapse; background:#fff; margin-bottom:16px; font-size:14px; }
+th,td { border:1px solid #e0e0e0; padding:8px; text-align:center; }
+th { background:#34495e; color:#fff; font-size:13px; }
+.insight { background:#fffde7; border-left:5px solid #f1c40f; padding:12px 14px;
+           font-size:14px; line-height:1.6; border-radius:4px; }
+.rigid { color:#27ae60; font-weight:800; }
+.changing { color:#c0392b; font-weight:800; }
+.copyright-tag { margin-top:14px; font-size:11px; color:#9aa7b4; text-align:right; letter-spacing:.3px; }
+.note { font-size:13px; fill:#334155; }
+/* White halo under every chart label: the annotations sit on top of the
+   curves and used to be unreadable wherever a line ran through them. */
+#chart text { paint-order: stroke; stroke:#fff; stroke-width:2.5px; stroke-linejoin:round; }
+/* the MR table scrolls inside its own box, so keep the header pinned */
+#mrTable tr:first-child th { position: sticky; top: 0; z-index: 2; }
+</style>
+</head>
+<body>
+<div class="left-panel">
+  <div style="font-size:20px;font-weight:800;color:#1e3a5f;margin-bottom:2px;">Kinked Demand Curve · Oligopoly</div>
+  <div style="font-size:13px;color:#64748b;margin-bottom:8px;">Rivals hold rises, match cuts → kink → MR gap → price rigidity</div>
+  <div class="chart-box"><svg id="chart" viewBox="0 0 900 560" preserveAspectRatio="xMidYMid meet"></svg></div>
+  <div class="legend-under">
+    <span class="li"><span class="sw" style="background:#2980b9;"></span>D</span>
+    <span class="li"><span class="sw" style="background:#8e44ad;"></span>MR</span>
+    <span class="li"><span class="sw" style="background:#c0392b;"></span>MC</span>
+    <span class="li"><span class="sw" style="background:#e67e22;"></span>Kink / optimum</span>
+  </div>
+  <div class="controls">
+    <div class="stepbox">
+      <span class="stepnum">Step <span id="stepN">1</span> / 6</span>
+      <button id="prevBtn" onclick="setStep(CUR-1)">&#9664;</button>
+      <button id="nextBtn" onclick="setStep(CUR+1)">Next &#9654;</button>
+    </div>
+    <div class="sliderbox">
+      <label>Marginal cost MC = $<span id="mcVal">12</span> &nbsp;<span id="mcNote" style="color:#27ae60;">(inside $6–$21 → rigid)</span></label>
+      <input type="range" id="mcSlider" min="0" max="30" step="1" value="12" disabled>
+    </div>
+  </div>
+</div>
+
+<div class="right-panel">
+  <h2>Step-by-step</h2>
+  <div class="stepdesc" id="stepDesc"></div>
+  <div id="mrTableBox" style="display:none;background:#fff;border:1px solid #dbe6f2;border-radius:8px;padding:10px;margin-bottom:14px;">
+    <div style="font-size:15px;font-weight:800;color:#7c3aed;margin-bottom:6px;">Building MR</div>
+    <div id="mrTableWrap" style="max-height:44vh;overflow-y:auto;border:1px solid #eceff4;border-radius:4px;">
+      <div id="mrTable" style="font-size:12px;"></div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap;">
+      <button id="mrNext" onclick="mrAdvance()" style="font-size:14px;font-weight:800;color:#fff;background:#8e44ad;border:none;border-radius:6px;padding:6px 14px;cursor:pointer;">Show TR &#9654;</button>
+      <button id="mrAll" onclick="mrShowAll()" style="font-size:13px;font-weight:700;color:#7c3aed;background:#fff;border:2px solid #c4b5fd;border-radius:6px;padding:4px 12px;cursor:pointer;">Show all &#9654;&#9654;</button>
+    </div>
+  </div>
+  <h2>Live report</h2>
+  <table>
+    <tr><th>Item</th><th>Value</th></tr>
+    <tr><td>Current MC</td><td><b id="rMC">$12</b></td></tr>
+    <tr><td>Optimal output Q*</td><td><b id="rQ">30</b></td></tr>
+    <tr><td>Price P*</td><td><b id="rP">$30</b></td></tr>
+    <tr><td>Status</td><td><span id="rState" class="rigid">Price rigid · Q* unchanged</span></td></tr>
+  </table>
+  <div class="insight">
+    <b>Key idea:</b> Rivals hold a rise (elastic) but match a cut (inelastic) → kink → MR gap $6–$21.
+    <b>MC inside the gap → Q* and P* unchanged</b> — price rigidity.
+  </div>
+  <div class="copyright-tag">© 2026 Dr. Jia. All rights reserved. For teaching use only.</div>
+</div>
+
+<script>
+// ============ strict model ============
+// kink (Q0,P0)=(30,30); upper flat b1=0.3 (elastic), lower steep b2=0.8 (inelastic)
+var Q0=30,P0=30,b1=0.3,b2=0.8;
+function D(q){ return q<=Q0 ? (P0+b1*(Q0-q)) : (P0-b2*(q-Q0)); }      // 39-0.3q / 54-0.8q
+function MR1(q){ return 39-2*b1*q; }                                   // 39-0.6q
+function MR2(q){ return 54-2*b2*q; }                                   // 54-1.6q
+var MR_HI=MR1(Q0), MR_LO=MR2(Q0);                                      // 21 and 6
+// MC is a shallow U curve with minimum at q=15; the slider sets MC(Q0)=mc.
+// MC(q)=mc+0.02(q-15)^2-0.02(30-15)^2  →  MC(30)=mc exactly.
+function MCat(q,mc){ return mc+0.02*(q-15)*(q-15)-0.02*(Q0-15)*(Q0-15); }
+function bisect(f,lo,hi){
+  var flo=f(lo);
+  for(var i=0;i<80;i++){ var mid=(lo+hi)/2, fm=f(mid);
+    if(flo*fm<=0) hi=mid; else { lo=mid; flo=fm; } }
+  return (lo+hi)/2;
+}
+function optimalQ(mc){
+  if(mc>MR_HI){ var q=bisect(function(q){return MR1(q)-MCat(q,mc);},0.1,Q0);
+    return {q:q, rigid:false, dir:'reduce Q / raise P'}; }
+  if(mc<MR_LO){ var q=bisect(function(q){return MR2(q)-MCat(q,mc);},Q0,50);
+    return {q:q, rigid:false, dir:'raise Q / cut P'}; }
+  return {q:Q0, rigid:true, dir:'price rigid'};
+}
+// ============ coordinates ============
+var XL=70,XR=860,YT=34,YB=496,QMAX=70,PMAX=42;
+function X(q){ return XL+(q/QMAX)*(XR-XL); }
+function Y(p){ return YB-(p/PMAX)*(YB-YT); }
+
+var CUR=1, MC=12;
+var MRPHASE=0;              // Step 4 sub-phase: 0 = Q & P, 1 = +TR, 2 = reveal MR in batches
+var MRROW=0;                // number of MR rows revealed in phase 2
+// Each row: {q, seg}  seg=1 upper D (MR=39-0.6Q), seg=2 lower D (MR=54-1.6Q)
+// Q=30 appears twice: once at end of upper segment (MR=21), once at start of lower (MR=6) → the jump
+var MRROWS=[];
+for(var _q=0;_q<=30;_q+=2) MRROWS.push({q:_q,seg:1});
+for(var _q=30;_q<=36;_q+=2) MRROWS.push({q:_q,seg:2});
+var MRQS=MRROWS.map(function(r){return r.q;});
+var MR_BATCH=3;                                      // MR rows revealed per click
+var MR_JUMP=MRROWS.findIndex(function(r){return r.seg===2;});  // index of lower-segment Q=30
+var svg=document.getElementById('chart');
+// Next MRROWS value the button would reveal. A batch never straddles
+// MR_JUMP: the two Q=30 rows (MR 21 on the upper segment, 6 on the lower)
+// are the jump this step is about, so each gets its own batch.
+function mrTarget(){
+  if(MRPHASE!==2) return MRROW;
+  var t=Math.min(MRROWS.length, MRROW+MR_BATCH);
+  if(MRROW<MR_JUMP && t>MR_JUMP) t=MR_JUMP;
+  return t;
+}
+function mrAdvance(){
+  if(MRPHASE===0){ MRPHASE=1; }
+  else if(MRPHASE===1){ MRPHASE=2; MRROW=Math.min(MRROWS.length, MR_BATCH); }
+  else { MRROW=mrTarget(); }
+  render();
+}
+function mrShowAll(){ MRPHASE=2; MRROW=MRROWS.length; render(); }
+function renderMRTable(){
+  if(CUR!==4 && CUR!==5){ document.getElementById('mrTableBox').style.display='none'; return; }
+  document.getElementById('mrTableBox').style.display='block';
+  var h='<table style="font-size:12px;"><tr><th>Q</th><th>P = D(Q)</th>';
+  if(MRPHASE>=1) h+='<th>TR = P&times;Q</th>';
+  if(MRPHASE>=2) h+='<th>MR</th>';
+  h+='</tr>';
+  for(var i=0;i<MRROWS.length;i++){
+    var row=MRROWS[i], q=row.q, pr=D(q), tr=pr*q;
+    var isJump=(row.seg===2 && q===30);
+    var rowStyle=isJump?' style="background:#fdebd0;"':'';
+    h+='<tr'+rowStyle+'><td>'+q+'</td><td>'+pr.toFixed(2)+'</td>';
+    if(MRPHASE>=1) h+='<td>'+tr.toFixed(2)+'</td>';
+    if(MRPHASE>=2 && (i<MRROW || CUR===5)){
+      var mr=row.seg===1?MR1(q):MR2(q);
+      var cellStyle=isJump?'color:#c0392b;font-weight:800;':'color:#8e44ad;font-weight:800;';
+      h+='<td style="'+cellStyle+'">'+mr.toFixed(2)+'</td>';
+    } else if(MRPHASE>=2) h+='<td style="color:#bbb;">&middot;&middot;&middot;</td>';
+    h+='</tr>';
+  }
+  h+='</table>';
+  document.getElementById('mrTable').innerHTML=h;
+  var tds=document.querySelectorAll('#mrTable td,#mrTable th');for(var i=0;i<tds.length;i++)tds[i].style.padding='2px 6px';
+  var btn=document.getElementById('mrNext');
+  btn.style.display=(CUR===5)?'none':'inline-block';
+  if(MRPHASE===0) btn.textContent='Show TR ▶';
+  else if(MRPHASE===1) btn.textContent='Show MR rows ▶';
+  else if(MRROW<MRQS.length){
+    var tg=mrTarget(), n=tg-MRROW;
+    btn.textContent='Next '+n+' MR '+(n>1?'rows':'row')+' ('+tg+'/'+MRROWS.length+') ▶';
+  }
+  else btn.textContent='MR complete ✓';
+  btn.disabled=(MRPHASE===2 && MRROW>=MRROWS.length);
+  // one-click fast-forward: 20 single clicks is too slow for a slide
+  var btnAll=document.getElementById('mrAll');
+  if(btnAll) btnAll.style.display=(CUR===5 || (MRPHASE===2 && MRROW>=MRROWS.length))?'none':'inline-block';
+}
+
+
+function grid(){
+  // plot-rect clip: lets a curve run off the frame cleanly instead of being
+  // stitched across the gap (see the MC path below)
+  var s='<defs><clipPath id="plotClip"><rect x="'+XL+'" y="'+YT+'" width="'+(XR-XL)+'" height="'+(YB-YT)+'"/></clipPath></defs>';
+  for(var q=0;q<=70;q+=10){ s+=`<line x1="${X(q)}" y1="${YT}" x2="${X(q)}" y2="${YB}" stroke="#eef2f7" stroke-width="1"/>`;
+    s+=`<text x="${X(q)}" y="${YB+18}" text-anchor="middle" font-size="12" fill="#64748b">${q}</text>`; }
+  for(var p=0;p<=40;p+=10){ s+=`<line x1="${XL}" y1="${Y(p)}" x2="${XR}" y2="${Y(p)}" stroke="#eef2f7" stroke-width="1"/>`;
+    s+=`<text x="${XL-10}" y="${Y(p)+4}" text-anchor="end" font-size="12" fill="#64748b">${p}</text>`; }
+  s+=`<line x1="${XL}" y1="${YB}" x2="${XR}" y2="${YB}" stroke="#334155" stroke-width="2.5"/>`;
+  s+=`<line x1="${XL}" y1="${YT}" x2="${XL}" y2="${YB}" stroke="#334155" stroke-width="2.5"/>`;
+  s+=`<text x="${XR+4}" y="${YB+6}" font-size="13" fill="#334155">Q</text>`;
+  s+=`<text x="${XL-6}" y="${YT-10}" font-size="13" fill="#334155">P</text>`;
+  return s;
+}
+function dUpper(){ return `M ${X(0)} ${Y(D(0))} L ${X(Q0)} ${Y(P0)}`; }
+function dLower(){ return `M ${X(Q0)} ${Y(P0)} L ${X(67.5)} ${Y(0)}`; }
+function dMR1(){ return `M ${X(0)} ${Y(MR1(0))} L ${X(Q0)} ${Y(MR_HI)}`; }
+function dMR2(){ return `M ${X(Q0)} ${Y(MR_LO)} L ${X(33.75)} ${Y(0)}`; }
+
+// MR split into two steps; old steps 5+6 merged into the final step
+var STEPS=[
+ {t:'<b>Kink</b> — Q = 30, P = $30.',
+  show:{kink:1}},
+ {t:'<b>↑ Raise price</b> — rivals hold → buyers leave fast → <b>elastic</b> upper segment.',
+  show:{kink:1,upper:1,noteUp:1}},
+ {t:'<b>↓ Cut price</b> — rivals match → buyers come slowly → <b>inelastic</b> lower segment.',
+  show:{kink:1,upper:1,lower:1,noteUp:1,noteDown:1}},
+ {t:'<b>Build MR</b> — Q, P → TR = P&times;Q → MR, three rows at a time. At Q = 30, MR jumps <b>21 → 6</b>.',
+  show:{kink:1,upper:1,lower:1,mr1:1}},
+ {t:'<b>MR jump</b> — at Q = 30, MR drops <b>21 → 6</b>: the shaded gap ($6–$21).',
+  show:{kink:1,upper:1,lower:1,mr1:1,mr2:1,gap:1}},
+ {t:'<b>MC &amp; optimum</b> — where MC meets MR. Drag MC: inside the gap → Q* stays 30; outside → Q* shifts.',
+  show:{kink:1,upper:1,lower:1,mr1:1,mr2:1,gap:1,mc:1,opt:1}}
+];
+
+function render(){
+  var sh=STEPS[CUR-1].show, s=grid();
+  if(sh.gap){
+    s+=`<rect x="${X(Q0)-16}" y="${Y(MR_HI)}" width="32" height="${Y(MR_LO)-Y(MR_HI)}" fill="rgba(230,126,34,.28)"/>`;
+    s+=`<line x1="${X(Q0)}" y1="${Y(MR_HI)}" x2="${X(Q0)}" y2="${Y(MR_LO)}" stroke="#e67e22" stroke-width="2" stroke-dasharray="4,3"/>`;
+    s+=`<text x="${X(Q0)+22}" y="${Y(MR_HI)+16}" font-size="13" fill="#c05a06" font-weight="700">MR gap</text>`;
+  }
+  if(sh.upper) s+=`<path d="${dUpper()}" fill="none" stroke="#2980b9" stroke-width="5" stroke-linecap="round"/>`;
+  if(sh.lower) s+=`<path d="${dLower()}" fill="none" stroke="#2980b9" stroke-width="5" stroke-linecap="round"/>`;
+  if(sh.mr1 && !(CUR===4 && MRPHASE<2)){
+    if(CUR===4 && MRPHASE===2){
+      // upper segment path up to last revealed upper row
+      var upRows=MRROWS.filter(function(r){return r.seg===1;});
+      var upShown=upRows.filter(function(r,i){return i<MRROW;});
+      if(upShown.length){
+        var lastUp=upShown[upShown.length-1].q;
+        s+=`<path d="M ${X(0)} ${Y(MR1(0))} L ${X(lastUp).toFixed(1)} ${Y(MR1(lastUp)).toFixed(1)}" fill="none" stroke="#8e44ad" stroke-width="4" stroke-linecap="round" stroke-dasharray="9,5"/>`;
+        for(var i=0;i<upShown.length;i++){ var qq=upShown[i].q;
+          s+=`<circle cx="${X(qq).toFixed(1)}" cy="${Y(MR1(qq)).toFixed(1)}" r="4" fill="#8e44ad" stroke="#fff" stroke-width="1.5"/>`; }
+        s+=`<text x="100" y="${Y(MR1(6))+22}" font-size="14" fill="#8e44ad" font-weight="800">MR = 39 − 0.6Q</text>`;
+      }
+      // lower segment rows (revealed after all upper rows)
+      var lowRows=MRROWS.filter(function(r){return r.seg===2;});
+      var lowShown=lowRows.filter(function(r){var idx=MRROWS.indexOf(r);return idx<MRROW;});
+      if(lowShown.length){
+        var lastLow=lowShown[lowShown.length-1].q;
+        s+=`<path d="M ${X(Q0)} ${Y(MR_LO)} L ${X(lastLow).toFixed(1)} ${Y(MR2(lastLow)).toFixed(1)}" fill="none" stroke="#8e44ad" stroke-width="4" stroke-linecap="round" stroke-dasharray="9,5"/>`;
+        for(var j=0;j<lowShown.length;j++){ var lq=lowShown[j].q;
+          s+=`<circle cx="${X(lq).toFixed(1)}" cy="${Y(MR2(lq)).toFixed(1)}" r="4" fill="#c0392b" stroke="#fff" stroke-width="1.5"/>`; }
+        s+=`<text x="${X(Q0)+26}" y="${Y(MR_LO)+30}" font-size="14" fill="#8e44ad" font-weight="800">MR = 54 − 1.6Q</text>`;
+        // gap band appears once lower segment reached
+        s+=`<rect x="${X(Q0)-16}" y="${Y(MR_HI)}" width="32" height="${Y(MR_LO)-Y(MR_HI)}" fill="rgba(230,126,34,.28)"/>`;
+        s+=`<line x1="${X(Q0)}" y1="${Y(MR_HI)}" x2="${X(Q0)}" y2="${Y(MR_LO)}" stroke="#e67e22" stroke-width="2" stroke-dasharray="4,3"/>`;
+        s+=`<text x="${X(Q0)+22}" y="${Y(MR_HI)+16}" font-size="13" fill="#c05a06" font-weight="700">MR gap 21 → 6</text>`;
+      }
+    } else {
+      s+=`<path d="${dMR1()}" fill="none" stroke="#8e44ad" stroke-width="4" stroke-linecap="round" stroke-dasharray="9,5"/>`;
+      s+=`<text x="100" y="${Y(MR1(6))+22}" font-size="14" fill="#8e44ad" font-weight="800">MR = 39 − 0.6Q</text>`;
+    }
+  }
+  if(sh.mr2){
+    s+=`<path d="${dMR2()}" fill="none" stroke="#8e44ad" stroke-width="4" stroke-linecap="round" stroke-dasharray="9,5"/>`;
+    s+=`<text x="${X(Q0)+26}" y="${Y(MR_LO)+30}" font-size="14" fill="#8e44ad" font-weight="800">MR = 54 − 1.6Q</text>`;
+  }
+  if(sh.mc){
+    var r=optimalQ(MC);
+    // shallow U-shaped MC curve (minimum at q=15); slider sets MC(Q0)=MC.
+    // Draw the whole path and CLIP it to the plot: the old version dropped
+    // out-of-range samples and joined the survivors with L, which painted a
+    // phantom straight line along the x axis whenever MC dipped below zero.
+    var dMC='';
+    for(var qv=0;qv<=52;qv+=0.5){ var mv=MCat(qv,MC);
+      dMC+=(dMC?'L':'M')+X(qv).toFixed(1)+' '+Y(mv).toFixed(1)+' '; }
+    s+=`<path d="${dMC}" fill="none" stroke="#c0392b" stroke-width="4" stroke-linecap="round" clip-path="url(#plotClip)"/>`;
+    // MC tag: park it just past the last point still on the chart (the curve
+    // can leave through the top edge when MC is high)
+    var mq=52; while(mq>1 && (MCat(mq,MC)>PMAX-2 || MCat(mq,MC)<0)) mq-=0.5;
+    s+=`<text x="${(X(mq)+8).toFixed(1)}" y="${(Y(MCat(mq,MC))+5).toFixed(1)}" font-size="15" fill="#c0392b" font-weight="800">MC</text>`;
+    if(sh.opt){
+      var qx=X(r.q), pstar=D(r.q), mcAtQ=MCat(r.q,MC);
+      // optimal / price point ON the demand curve — updates live with MC
+      s+=`<circle cx="${qx}" cy="${Y(pstar)}" r="9" fill="#e67e22" stroke="#fff" stroke-width="2"/>`;
+      s+=`<line x1="${qx}" y1="${Y(pstar)}" x2="${qx}" y2="${YB}" stroke="#e67e22" stroke-width="2" stroke-dasharray="5,4"/>`;
+      s+=`<text x="${qx}" y="${YB+18}" text-anchor="middle" font-size="14" fill="#c05a06" font-weight="800">Q*=${r.q.toFixed(1)}</text>`;
+      var atKink=Math.abs(r.q-Q0)<0.05;
+      if(!atKink){
+        // Always upper-right of the dot: the upper segment runs away to the
+        // upper-left and the lower segment down to the lower-right, so the
+        // upper-right quarter is the one pocket that stays clear at any Q*.
+        // (The old code moved the tag 150 px left near the kink, where it
+        // collided with the MR formula and with the kink tag.)
+        var lx=qx+14;
+        var ly=Y(pstar)-22;
+        s+=`<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" font-size="14" fill="#b45309" font-weight="800">P* = $${pstar.toFixed(2)} · Q* = ${r.q.toFixed(1)}</text>`;
+      }
+      // MC–MR crossing point (where MC hits MR at the optimal Q)
+      s+=`<circle cx="${qx}" cy="${Y(mcAtQ).toFixed(1)}" r="6" fill="#c0392b" stroke="#fff" stroke-width="2"/>`;
+    }
+  }
+  // kink label (fixed at 30,30)
+  if(sh.kink){
+    s+=`<circle cx="${X(Q0)}" cy="${Y(P0)}" r="8" fill="none" stroke="#e67e22" stroke-width="3"/>`;
+    // Sit the tag in the pocket inside the bend (below-left of the dot):
+    // that is empty in every step, whereas above-right is where the P* tag
+    // and the MC curve need to go once the slider moves.
+    // Plate behind the tag: the upper MR line passes through this pocket once
+    // the MR segment is on the page.
+    var ktext='Kink (30, $30)';
+    s+=`<rect x="${X(Q0)-112}" y="${Y(P0)+12}" width="132" height="25" rx="5" fill="#fff" opacity="0.94" stroke="#f3c98b" stroke-width="1"/>`;
+    s+=`<text x="${X(Q0)-104}" y="${Y(P0)+30}" font-size="14" fill="#b45309" font-weight="800">${ktext}</text>`;
+  }
+  // Both note boxes used to sit ON their own segment: the upper one straddled
+  // the elastic arm, the lower one straddled the inelastic arm. Moved to the
+  // two empty corners -- below the upper arm, above the lower arm.
+  if(sh.noteUp){
+    s+=`<rect x="88" y="214" width="230" height="62" rx="7" fill="#fff" stroke="#2980b9" stroke-width="2"/>`;
+    s+=`<text x="100" y="236" font-size="14" fill="#2980b9" font-weight="800">↑ Raise price: rivals hold</text>`;
+    s+=`<text x="100" y="258" font-size="13" class="note">buyers leave fast · elastic</text>`;
+  }
+  if(sh.noteDown){
+    s+=`<rect x="600" y="150" width="230" height="62" rx="7" fill="#fff" stroke="#16a085" stroke-width="2"/>`;
+    s+=`<text x="612" y="172" font-size="14" fill="#16a085" font-weight="800">↓ Cut price: rivals match</text>`;
+    s+=`<text x="612" y="194" font-size="13" class="note">buyers come slowly · inelastic</text>`;
+  }
+  svg.innerHTML=s;
+  document.getElementById('stepDesc').innerHTML=STEPS[CUR-1].t;
+  document.getElementById('stepN').textContent=CUR;
+  document.getElementById('prevBtn').disabled=(CUR===1);
+  document.getElementById('nextBtn').disabled=(CUR===6);
+  document.getElementById('mcSlider').disabled=(CUR<6);
+  updateReport();
+  renderMRTable();
+}
+function updateReport(){
+  var r=optimalQ(MC), p=D(r.q);
+  document.getElementById('mcVal').textContent=MC;
+  document.getElementById('rMC').textContent='$'+MC;
+  document.getElementById('rQ').textContent=r.q.toFixed(1);
+  document.getElementById('rP').textContent='$'+p.toFixed(2);
+  var st=document.getElementById('rState');
+  if(r.rigid){ st.className='rigid'; st.textContent='Rigid · Q* stays 30'; }
+  else { st.className='changing'; st.textContent=(r.q<Q0?'Q* ↓ · P* ↑':'Q* ↑ · P* ↓'); }
+  // The caption beside the slider used to be static HTML that still read
+  // 'inside the gap - price rigid' at MC = 26, contradicting the report.
+  var note=document.getElementById('mcNote');
+  if(r.rigid){ note.style.color='#27ae60'; note.textContent='(inside $6–$21 → rigid)'; }
+  else if(MC>MR_HI){ note.style.color='#c0392b'; note.textContent='(above $6–$21 → raise P, cut Q)'; }
+  else { note.style.color='#c0392b'; note.textContent='(below $6–$21 → cut P, raise Q)'; }
+}
+function setStep(k){ CUR=Math.max(1,Math.min(6,k)); if(CUR===4 && MRPHASE===0){} render(); }
+document.getElementById('mcSlider').addEventListener('input',function(){ MC=+this.value; render(); });
+render();
+</script>
+</body>
+</html>
